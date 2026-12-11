@@ -432,6 +432,11 @@ extern "C" int remag_cycle_prepare(const int* c,const double* v,const int* num,c
         b.energy_density=state.allocate<double>(size_t(cap)*eh,!initialize&&c[9]?energy_density:nullptr);
         state.constraint_moments=nullptr;b.constraint={};
         if(const auto trial=remag::spin_constraint_trial(n);trial.sites) {
+            // The frozen-potential probes reuse the converged H under rotated spin
+            // axes; a constraining field is tied to its own target directions.
+            require(!std::getenv("REMAG_FROZEN_ROTATIONS")&&!std::getenv("REMAG_FROZEN_SOC_FREE")&&
+                    !std::getenv("REMAG_EXPORT_MAGNETIC_STATE"),
+                "Spin constraints cannot be combined with the frozen magnetic-response probes");
             require(kind>=2&&trial.orbital_field->size()==3*size_t(n)&&trial.orbital_site->size()==size_t(n)&&
                 trial.site_fields->size()==3*size_t(trial.sites)&&trial.targets->size()==3*size_t(trial.sites),
                 "Spin constraints require a spinor device SCF");
